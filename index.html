@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Web Penyusun Jadwal Ujian Berdasarkan Excel dan KRS</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --card: #ffffff;
+      --ink: #1c2230;
+      --muted: #667085;
+      --line: #e4e7ec;
+      --accent: #1f4e8c;
+      --accent-ink: #ffffff;
+      --accent-soft: #eaf1fb;
+      --warn: #b54708;
+      --warn-bg: #fffaeb;
+      --ok: #067647;
+      --ok-bg: #ecfdf3;
+      --err: #b42318;
+      --err-bg: #fef3f2;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #10131a;
+        --card: #181c25;
+        --ink: #e8ebf2;
+        --muted: #98a2b3;
+        --line: #2a3040;
+        --accent: #6ea1e8;
+        --accent-ink: #0b0e16;
+        --accent-soft: #18243a;
+        --warn: #fdb022;
+        --warn-bg: #2a2112;
+        --ok: #47cd89;
+        --ok-bg: #112419;
+        --err: #f97066;
+        --err-bg: #2b1513;
+      }
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+
+    header {
+      padding: 28px 20px 8px;
+      max-width: 1000px;
+      margin: 0 auto;
+    }
+
+    header h1 {
+      margin: 0 0 4px;
+      font-size: 26px;
+      letter-spacing: -0.01em;
+    }
+
+    header p {
+      margin: 0;
+      color: var(--muted);
+    }
+
+    main {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 12px 20px 60px;
+      display: grid;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 20px;
+    }
+
+    .card h2 {
+      margin: 0 0 4px;
+      font-size: 17px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .card h2 .n {
+      display: inline-grid;
+      place-items: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .card .sub {
+      margin: 0 0 14px;
+      color: var(--muted);
+      font-size: 13.5px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin: 0 0 4px;
+    }
+
+    input[type="text"],
+    textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: var(--bg);
+      color: var(--ink);
+      font: inherit;
+    }
+
+    input:focus,
+    textarea:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 120px;
+      font-family: ui-monospace, Menlo, Consolas, monospace;
+      font-size: 13.5px;
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: flex-end;
+    }
+
+    .row > .grow {
+      flex: 1;
+      min-width: 220px;
+    }
+
+    .hint {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    button {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--ink);
+      padding: 9px 15px;
+      border-radius: 9px;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button:hover { background: var(--accent-soft); }
+
+    button.primary {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+    }
+
+    button.primary:hover {
+      filter: brightness(1.1);
+      background: var(--accent);
+    }
+
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    input[type="file"] {
+      font: inherit;
+      font-size: 13px;
+      max-width: 100%;
+    }
+
+    .status {
+      margin-top: 10px;
+      padding: 9px 12px;
+      border-radius: 9px;
+      font-size: 13.5px;
+      display: none;
+    }
+
+    .status.show { display: block; }
+    .status.ok { background: var(--ok-bg); color: var(--ok); }
+    .status.warn { background: var(--warn-bg); color: var(--warn); }
+    .status.err { background: var(--err-bg); color: var(--err); }
+
+    .bar {
+      height: 6px;
+      border-radius: 99px;
+      background: var(--line);
+      overflow: hidden;
+      margin-top: 10px;
+      display: none;
+    }
+
+    .bar.show { display: block; }
+
+    .bar > i {
+      display: block;
+      height: 100%;
+      width: 0;
+      background: var(--accent);
+      transition: width 0.2s;
+    }
+
+    details { margin-top: 12px; }
+
+    summary {
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13.5px;
+    }
+
+    .chips {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin: 6px 0 12px;
+    }
+
+    .chip {
+      background: var(--accent-soft);
+      color: var(--accent);
+      padding: 4px 11px;
+      border-radius: 99px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .chip.bad {
+      background: var(--err-bg);
+      color: var(--err);
+    }
+
+    .warnbox {
+      background: var(--warn-bg);
+      color: var(--warn);
+      border-radius: 9px;
+      padding: 10px 14px;
+      margin-bottom: 10px;
+      font-size: 13.5px;
+    }
+
+    .warnbox.bad {
+      background: var(--err-bg);
+      color: var(--err);
+    }
+
+    .warnbox ul {
+      margin: 6px 0 0;
+      padding-left: 20px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    th,
+    td {
+      padding: 9px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--accent-soft);
+      font-size: 12.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    td.nw { white-space: nowrap; }
+
+    td small {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    tr.hari td {
+      background: var(--bg);
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    tr.hari .tag {
+      margin-left: 8px;
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-radius: 99px;
+      padding: 1px 9px;
+      font-size: 12px;
+    }
+
+    tr.bentrok td { background: var(--err-bg); }
+    tr:last-child td { border-bottom: 0; }
+
+    .badge {
+      display: inline-block;
+      padding: 1px 9px;
+      border-radius: 99px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .badge.p { background: var(--warn-bg); color: var(--warn); }
+    .badge.x { background: var(--err); color: #fff; }
+
+    a { color: var(--accent); }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+
+    #hasil { display: none; }
+    #hasil.show { display: block; }
+
+    @media print {
+      body { background: #fff; color: #000; }
+      header p, .card:not(#hasil), .actions { display: none !important; }
+      .card { border: 0; padding: 0; }
+      th { background: #eee; color: #000; }
+      tr.hari td { background: #f3f3f3; color: #000; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Web Penyusun Jadwal Ujian Berdasarkan Excel dan KRS</h1>
+    <p>Ambil jadwal ujian dari spreadsheet kampus, cocokkan dengan KRS kamu (dari screenshot), lalu tampilkan jadwal pribadi lengkap dengan ruang dan pengecekan bentrok.</p>
+  </header>
+
+  <main>
+    <!-- 1. JADWAL -->
+    <section class="card">
+      <h2><span class="n">1</span>Web Penyusun Jadwal Ujian Berdasarkan Excel dan KRS</h2>
+      <p class="sub">Unggah file Excel jadwal ujian, atau pakai link Google Spreadsheet. Tabel jadwal dicari otomatis (kolom Kode Matakuliah, Kelas Prodi, Tanggal, Waktu).</p>
+
+      <div class="row">
+        <div class="grow">
+          <label for="fileData">Unggah file jadwal (.xlsx / .csv)</label>
+          <input type="file" id="fileData" accept=".xlsx,.xls,.csv">
+        </div>
+      </div>
+
+      <details>
+        <summary>Atau pakai link Google Spreadsheet</summary>
+        <div class="row" style="margin-top: 10px">
+          <div class="grow">
+            <label for="link">Link spreadsheet</label>
+            <input type="text" id="link" placeholder="https://docs.google.com/spreadsheets/d/.../edit?gid=...">
+          </div>
+          <div class="grow">
+            <label for="tab">Nama tab jadwal (opsional)</label>
+            <input type="text" id="tab" placeholder="nama tab yang berisi jadwal">
+          </div>
+          <button id="btnAmbil">Ambil data</button>
+        </div>
+        <p class="hint">Akses harus <i>Anyone with the link → Viewer</i>. Link hanya membuka satu tab: pakai link dari tab jadwal, atau isi nama tabnya. Kalau gagal, unggah file saja.</p>
+      </details>
+
+      <div class="status" id="stData"></div>
+    </section>
+
+    <!-- 2. KRS SAYA -->
+    <section class="card">
+      <h2><span class="n">2</span>KRS saya</h2>
+      <p class="sub">Unggah screenshot KRS (yang ada kolom Kode, Mata Kuliah, dan Nama Kelas), atau ketik/tempel manual. Cukup kode matkul dan kelas per baris.</p>
+
+      <div class="row">
+        <div class="grow">
+          <label for="fileSS">Screenshot KRS (boleh lebih dari satu)</label>
+          <input type="file" id="fileSS" accept="image/*" multiple>
+        </div>
+        <button id="btnOCR">Baca teks (OCR)</button>
+      </div>
+
+      <div class="bar" id="bar"><i></i></div>
+      <div class="status" id="stOCR"></div>
+
+      <label for="daftar" style="margin-top: 14px">
+        Kode kelas <span style="font-weight: 400; color: var(--muted)">(bisa dikoreksi manual)</span>
+      </label>
+      <textarea id="daftar" placeholder="TIF26413 5TI2&#10;FIK25203 1TI2&#10;IBI25206 7TI1"></textarea>
+      <div class="hint">Hasil OCR kadang salah baca satu karakter. Periksa kode (mis. TIF26413) dan kelas (mis. 5TI2) sebelum mencari.</div>
+
+      <div class="actions">
+        <button id="btnCari" class="primary">Cari jadwal saya</button>
+      </div>
+      <div class="status" id="stCari"></div>
+    </section>
+
+    <!-- HASIL -->
+    <section class="card" id="hasil">
+      <h2>Jadwal ujian saya</h2>
+      <div class="chips" id="chips"></div>
+      <div id="peringatan"></div>
+      <div class="table-wrap">
+        <table id="tabel"></table>
+      </div>
+      <div class="actions">
+        <button id="btnIcs" class="primary">Tambah ke kalender (.ics)</button>
+        <button id="btnXlsx">Unduh Excel</button>
+        <button id="btnCsv">Unduh CSV</button>
+        <button id="btnCetak">Cetak</button>
+      </div>
+      <p class="hint">Kelas yang dibagi ke beberapa ruang menampilkan semua ruangnya. Cek daftar peserta (kalau ada tautannya) untuk tahu kamu di ruang yang mana.</p>
+    </section>
+  </main>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
+  <!-- ============ LOGIKA INTI (tanpa DOM) ============ -->
+  <script id="core">
+    const NAMA_HARI = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+    const NAMA_BULAN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+    const BULAN = {
+      jan: 0, feb: 1, mar: 2, apr: 3, mei: 4, may: 4
